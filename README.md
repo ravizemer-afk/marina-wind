@@ -3,7 +3,7 @@
 Live wind in knots, waves, sky, 7-day forecast and the live beach camera at Herzliya Marina.
 
 - Web app (iPhone, any browser): https://ravizemer-afk.github.io/marina-wind/
-- Android app with the Home screen widget: https://github.com/ravizemer-afk/marina-wind/releases/download/android/marina-wind.apk
+- Android app with the Home screen widget: https://ravizemer-afk.github.io/marina-wind/marina-wind.apk
 
 On iPhone: open the link in Safari, tap Share, then "Add to Home Screen".
 
