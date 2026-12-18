@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en" data-mood="calm">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marina Herzelia Wind</title>
+<meta name="description" content="Live wind speed and direction in knots, wave height and sky at Herzliya Marina, Israel, with a 7-day forecast in 3-hour steps and the live beach camera.">
+<meta name="theme-color" content="#dff1fd">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Marina Wind">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Marina Herzelia · live wind">
+<meta property="og:description" content="Wind in knots, waves and sky at Herzliya Marina. 7-day forecast and the live camera.">
+<meta property="og:url" content="https://ravizemer-afk.github.io/marina-wind/">
+<meta property="og:image" content="https://ravizemer-afk.github.io/marina-wind/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* Calm is light blue, stormy is light red. Each has a light and a dark (night) version. */
+:root{color-scheme:light;--bg1:#dff1fd;--bg2:#a9d2f0;--sea1:rgba(15,85,181,.10);--sea2:rgba(15,85,181,.18);--card:rgba(255,255,255,.58);--edge:rgba(255,255,255,.78);--rule:rgba(61,95,122,.22);--ink:#0B2E4A;--soft:#3D5F7A;--box:#EAF5FD;--accent:#0F55B5;--on:#fff;--track:#A9CBE6;--line:#7FA3C2;--ghost:rgba(15,85,181,.16)}
+:root[data-mood=storm]{--bg1:#fde6e6;--bg2:#eeb0b0;--sea1:rgba(179,38,30,.10);--sea2:rgba(179,38,30,.18);--rule:rgba(122,58,58,.22);--ink:#4A1010;--soft:#7A3A3A;--box:#FDE8E8;--accent:#B3261E;--track:#E9A9A9;--line:#C98080;--ghost:rgba(179,38,30,.16)}
+@media (prefers-color-scheme:dark){
+:root{color-scheme:dark;--bg1:#123553;--bg2:#061420;--sea1:rgba(140,203,255,.06);--sea2:rgba(140,203,255,.11);--card:rgba(18,48,74,.6);--edge:rgba(140,203,255,.16);--rule:rgba(184,204,221,.2);--ink:#fff;--soft:#B8CCDD;--box:#1D4262;--accent:#8CCBFF;--on:#12304A;--track:#3A5A76;--line:#6E8DA8;--ghost:rgba(140,203,255,.2)}
+:root[data-mood=storm]{--bg1:#4f2020;--bg2:#1a0808;--sea1:rgba(255,158,149,.06);--sea2:rgba(255,158,149,.11);--card:rgba(74,30,30,.6);--edge:rgba(255,158,149,.16);--rule:rgba(228,191,191,.2);--ink:#fff;--soft:#E4BFBF;--box:#5E2A2A;--accent:#FF9E95;--on:#4A1E1E;--track:#7A4545;--line:#A86A6A;--ghost:rgba(255,158,149,.2)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);background:var(--bg2);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+[hidden]{display:none!important}
+a{color:var(--accent)}
+.sky{position:fixed;inset:0;z-index:-2;background:linear-gradient(180deg,var(--bg1),var(--bg2))}
+.sea{position:fixed;left:0;right:0;bottom:0;height:26vh;z-index:-1;pointer-events:none}
+.sea svg{position:absolute;left:0;bottom:0;width:100%;height:100%}
+.sea svg+svg{height:62%}
+.sea .w1{fill:var(--sea1)}.sea .w2{fill:var(--sea2)}
+.app{max-width:1000px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px 12px;flex-wrap:wrap;margin:6px 4px}
+h1{margin:0;font-size:clamp(22px,6.2vw,46px);line-height:1.05;font-weight:800;letter-spacing:-.015em}
+.cam{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 18px 0 14px;border-radius:999px;background:var(--accent);color:var(--on);font-weight:700;text-decoration:none;white-space:nowrap}
+.cam:active{transform:scale(.97)}
+/* The live camera view: BeachCam's own player, over the app. Always dark, for the video. */
+.camopen body{overflow:hidden}
+.camview{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:#07131e;color:#fff;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.cambar{display:flex;align-items:center;gap:6px;min-height:48px}
+.cambar h2{margin:0;font-size:20px;font-weight:700;letter-spacing:0}
+.camview .icon{color:#fff}
+.camview .icon:hover{background:rgba(255,255,255,.12)}
+.camstage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cambox{margin-top:8px;width:min(100%,calc((100vh - 140px) * 16 / 9));width:min(100%,calc((100dvh - 140px) * 16 / 9));aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.cambox iframe{display:block;width:100%;height:100%;border:0}
+.camcredit{margin:12px 0 0;font-size:13px;color:#b8ccdd;text-align:center}
+.camcredit a{color:#8ccbff}
+@media (max-height:460px){.cambox{margin-top:4px;width:min(100%,calc((100vh - 120px) * 16 / 9));width:min(100%,calc((100dvh - 120px) * 16 / 9))}.camcredit{margin-top:6px}}
+@media (max-width:400px){.cam{gap:6px;padding:0 14px 0 12px;font-size:15px}}
+.bar{display:flex;align-items:center;gap:4px;margin:0 0 12px 4px}
+.status{flex:1;display:flex;align-items:center;gap:9px;margin:0;color:var(--soft);font-size:14px}
+.status span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.online{flex:none;display:flex;align-items:center;gap:5px;margin:0 6px 0 0;color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
+.online svg{color:var(--accent)}
+.online b{color:var(--ink);font-weight:700}
+.pulse{flex:none;width:9px;height:9px;border-radius:50%;background:var(--accent);animation:pulse 2.4s ease-out infinite}
+.status.off .pulse{background:var(--line);animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 var(--ghost)}70%,100%{box-shadow:0 0 0 9px transparent}}
+.icon{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--accent);display:grid;place-items:center;cursor:pointer}
+.icon:hover{background:var(--ghost)}
+.icon.spin svg{animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.install{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:8px 8px 8px 16px;border-radius:22px;background:var(--card);border:1px solid var(--edge);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.install p{margin:0;flex:1;font-size:15px}
+.install button,.install .btn{flex:none;height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--accent);color:var(--on);font-weight:700;font-size:15px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;text-decoration:none}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:28px;padding:20px;margin:0 0 14px;-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+.card h2{margin:0 0 14px;font-size:17px;line-height:1.3;display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;flex-wrap:wrap}
+.key{display:flex;gap:12px;font-size:13px;font-weight:500;color:var(--soft)}
+.key i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--accent);margin-right:6px}
+.key i.g{background:var(--ghost)}
+.hero{display:grid;gap:10px 28px;align-items:center}
+@media (min-width:720px){.hero{grid-template-columns:minmax(0,340px) minmax(0,1fr);padding:28px}}
+.dialbox{display:grid;justify-items:center;gap:4px}
+#dial{display:block;width:min(100%,320px);height:auto;aspect-ratio:1;touch-action:manipulation;overflow:visible}
+#dial .track{fill:none;stroke:var(--track);stroke-width:1.1}
+#dial .d{cursor:pointer;outline:none}
+#dial .hit{fill:transparent}
+#dial .dot{fill:var(--line);transform-box:fill-box;transform-origin:center;transition:transform .3s,fill .3s}
+#dial .d.on .dot{fill:var(--accent);transform:scale(1.6)}
+#dial .d.off{opacity:.25;cursor:default}
+#dial .d:focus-visible .hit{stroke:var(--accent);stroke-width:1}
+#dial .core{fill:var(--box);stroke:var(--track);stroke-width:.6}
+#core{cursor:pointer;outline:none}
+#core:focus-visible .core{stroke:var(--accent);stroke-width:1}
+#dial .n{fill:var(--soft);font:700 4.4px system-ui,sans-serif;text-anchor:middle}
+#arrow{transform-origin:50px 50px;transition:transform .8s cubic-bezier(.3,1.3,.5,1),opacity .3s}
+#arrow line{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+#arrow path{fill:var(--ink)}
+.legend{margin:0;color:var(--soft);font-size:13px;text-align:center}
+.read{display:grid}
+.when{margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--soft);font-size:15px}
+.mood{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px 0 9px;border-radius:999px;background:var(--box);color:var(--accent);font-weight:700;font-size:14px}
+.speed{margin:6px 0 0;display:flex;align-items:baseline;gap:8px}
+.speed b{font-size:clamp(68px,20vw,104px);line-height:.9;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.speed span{font-size:22px;font-weight:700;color:var(--soft)}
+.from{margin:6px 0 14px;font-size:20px;font-weight:650}
+.stats{display:flex;flex-wrap:wrap;gap:12px 22px;margin:0 0 18px;padding:14px 0 0;border-top:1px solid var(--rule)}
+.stats>div{flex:none}
+.stats>.skycell{flex:1 1 140px;min-width:0}
+.stats dt{font-size:13px;color:var(--soft)}
+.stats dd{margin:3px 0 0;font-size:min(18px,4.4vw);font-weight:700;line-height:1.2;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.stats dd span{overflow-wrap:anywhere}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pick>div{display:grid;justify-items:center;gap:2px}
+.ring{width:100%;height:52px;border:2px solid var(--accent);border-radius:999px;background:transparent;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-variant-numeric:tabular-nums}
+.ring svg{flex:none;color:var(--accent)}
+.ring:active{transform:scale(.97)}
+.ring:disabled{opacity:.4;cursor:default}
+.sub{min-height:28px;display:flex;align-items:center;font-size:14px;color:var(--soft)}
+.now{min-height:28px;padding:0 10px;border:0;background:transparent;color:var(--accent);font-size:14px;font-weight:700;cursor:pointer}
+.bars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;height:200px}
+.bars button,.week button{border:0;background:transparent;padding:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+.bars button{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;padding:4px 0;border-radius:12px;text-align:center}
+.bars .v{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;min-height:19px}
+.bars .col{position:relative}
+.bars .gb,.bars .wb{position:absolute;bottom:0;border-radius:7px 7px 3px 3px;transition:height .5s}
+.bars .gb{left:8%;right:8%;background:var(--ghost)}
+.bars .wb{left:26%;right:26%;background:var(--line)}
+.bars .on{box-shadow:inset 0 0 0 2px var(--accent)}
+.bars .on .wb{background:var(--accent)}
+.bars .h{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.bars .on .h{color:var(--ink);font-weight:700}
+.bars button:disabled,.week button:disabled{opacity:.35;cursor:default}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.week button{display:grid;justify-items:center;gap:3px;padding:10px 0 8px;border:2px solid transparent;border-radius:18px;text-align:center}
+.week .on{border-color:var(--accent);background:var(--box)}
+.week .wd{font-size:13px;color:var(--soft)}
+.week .dn{font-size:18px;font-weight:800;line-height:1.1}
+.week .mx{display:flex;align-items:center;gap:1px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.week .st .mx{color:var(--accent)}
+.skyi{flex:none}
+.skyi .s{fill:var(--soft)}.skyi .a{fill:var(--accent)}
+.skyi .ls{fill:none;stroke:var(--soft);stroke-linecap:round}.skyi .la{fill:none;stroke:var(--accent);stroke-linecap:round}
+.foot{margin:18px 6px 0;color:var(--soft);font-size:13px}
+.foot p{margin:0 0 6px}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"></div>
+<div class="sea" aria-hidden="true">
+<svg viewBox="0 0 1200 100" preserveAspectRatio="none"><path class="w1" d="M0 50C75 20 225 20 300 50S525 80 600 50 825 20 900 50 1125 80 1200 50V100H0Z"/></svg>
+<svg viewBox="0 0 1200 100" preserveAspectRatio="none"><path class="w2" d="M0 40C100 70 200 70 300 40S500 10 600 40 800 70 900 40 1100 10 1200 40V100H0Z"/></svg>
+</div>
+<main class="app">
+<header class="top">
+<h1>Marina Herzelia</h1>
+<a class="cam" id="camBtn" href="#cam"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5h3.2l1.8-2.8h7l1.8 2.8h3.2v10.8H3.5z"/><circle cx="12" cy="13.6" r="3.6"/></svg>Live cam</a>
+</header>
+<div class="bar">
+<p class="status" id="status" role="status"><i class="pulse" aria-hidden="true"></i><span id="statusText">Loading…</span></p>
+<p class="online" id="online" aria-label="Online count not available"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9.5" r="2.6"/><path d="M16.2 14.2c2.3.1 4 1.6 4.4 4.3"/></svg><b id="onlineN">–</b><span>online</span></p>
+<button class="icon" id="soundBtn" type="button"></button>
+<button class="icon" id="refreshBtn" type="button" aria-label="Refresh"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4.5v5h-5"/></svg></button>
+</div>
+<div class="install" id="install" hidden>
+<p id="installText">Put Marina Wind on your Home screen.</p>
+<button type="button" id="installBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>Install app</button>
+</div>
+<div class="install" id="widgetBar" hidden>
+<p id="widgetText">Android: get the app with the wind widget.</p>
+<a class="btn" id="widgetLink" href="https://github.com/ravizemer-afk/marina-wind/releases/download/android/marina-wind.apk" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>Get app</a>
+<button type="button" id="widgetBtn" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add widget</button>
+</div>
+
+<section class="card hero" aria-label="Wind">
+<div class="dialbox">
+<svg id="dial" viewBox="0 0 100 100" role="group" aria-label="Wind dial">
+<circle class="track" cx="50" cy="50" r="44"/>
+<circle class="track" cx="50" cy="50" r="31"/>
+<g id="outer"></g>
+<g id="inner"></g>
+<g id="core" role="button" tabindex="0" aria-label="Back to now">
+<circle class="core" cx="50" cy="50" r="22"/>
+<text class="n" x="50" y="32.2">N</text>
+<g id="arrow" style="opacity:0"><line x1="50" y1="65" x2="50" y2="43"/><path d="M50 34.5 57.5 46.5H42.5Z"/></g>
+</g>
+</svg>
+<p class="legend">Outer ring: day · Inner ring: hour</p>
+</div>
+<div class="read">
+<p class="when"><span id="when">Loading wind data…</span><span class="mood" id="mood" hidden></span></p>
+<p class="speed"><b id="kn">–</b><span>kn</span></p>
+<p class="from" id="from">from –</p>
+<dl class="stats">
+<div><dt>Gusts</dt><dd id="gust">–</dd></div>
+<div><dt>Waves</dt><dd id="wave">–</dd></div>
+<div><dt>Temp</dt><dd id="temp">–</dd></div>
+<div class="skycell"><dt>Sky</dt><dd id="sky">–</dd></div>
+</dl>
+<div class="pick">
+<div><button class="ring" id="dayBtn" type="button" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg><span id="dayName">Today</span></button><span class="sub" id="date"></span></div>
+<div><button class="ring" id="hourBtn" type="button" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.5V12l3 2"/></svg><span id="hourName">Now</span></button><button class="now" id="nowBtn" type="button" style="visibility:hidden">Back to now</button></div>
+</div>
+</div>
+</section>
+
+<section class="card" aria-label="Wind by 3 hours">
+<h2><span id="chartTitle">Wind by 3 hours</span><span class="key"><span><i></i>Wind</span><span><i class="g"></i>Gusts</span></span></h2>
+<div class="bars" id="bars"></div>
+</section>
+
+<section class="card" aria-label="Next 7 days">
+<h2><span>Next 7 days</span><span class="key">Top wind, kn</span></h2>
+<div class="week" id="week"></div>
+</section>
+
+<footer class="foot">
+<p>Herzliya Marina, Israel. Times are Israel time. Wind in knots, waves in meters.</p>
+<p>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Live camera by <a href="https://beachcam.co.il/en/dromi2.html" target="_blank" rel="noopener">BeachCam Israel, South Beach</a>.</p>
+<p>The online count uses the free HiveMQ public MQTT server. Each open app sends only a random code, no names.</p>
+<p id="installHint">To install: open the browser menu ⋮ and tap Install app or Add to Home screen.</p>
+</footer>
+</main>
+
+<section class="camview" id="camView" role="dialog" aria-modal="true" aria-labelledby="camTitle" hidden>
+<div class="cambar">
+<button class="icon" id="camClose" type="button" aria-label="Close the live camera"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+<h2 id="camTitle">Herzliya South Beach</h2>
+</div>
+<div class="camstage" id="camStage">
+<div class="cambox" id="camBox"></div>
+<p class="camcredit">Live camera by BeachCam Israel. <a id="camLink" href="https://beachcam.co.il/en/dromi2.html" target="_blank" rel="noopener">Open on BeachCam</a></p>
+</div>
+</section>
+
+<script>
+{
+const LAT = 32.16, LON = 34.79, SEA_LAT = 32.16, SEA_LON = 34.76, ZONE = "Asia/Jerusalem";
+const F_URL = "https://api.open-meteo.com/v1/forecast?latitude=" + LAT + "&longitude=" + LON +
+  "&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,is_day,temperature_2m" +
+  "&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,is_day,temperature_2m" +
+  "&wind_speed_unit=kn&forecast_days=7&timezone=auto&timeformat=unixtime";
+const S_URL = "https://marine-api.open-meteo.com/v1/marine?latitude=" + SEA_LAT + "&longitude=" + SEA_LON +
+  "&hourly=wave_height&forecast_days=7&timezone=auto&timeformat=unixtime";
+const STORE = "marina-wind-data-v1", SOUND = "marina-wind-sound", MIN = 60000;
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+
+// Words and rules, the same as in the widget.
+const POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+const point = deg => POINTS[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
+const word = (c, sun) => c === 0 ? (sun ? "Sunny" : "Clear") : c === 1 ? (sun ? "Mostly sunny" : "Mostly clear") : c === 2 ? "Partly cloudy" : c === 3 ? "Cloudy" : c <= 48 ? "Fog" : c <= 57 ? "Drizzle" : c <= 67 ? "Rain" : c <= 77 ? "Snow" : c <= 82 ? "Showers" : c <= 86 ? "Snow" : "Thunderstorm";
+const kindOf = c => c === 0 ? "clear" : c <= 2 ? "partly" : c === 3 ? "cloud" : c <= 48 ? "fog" : c <= 57 ? "drizzle" : (c >= 71 && c <= 77) || c === 85 || c === 86 ? "snow" : c >= 95 ? "storm" : "rain";
+// Stormy: strong wind, strong gusts, high sea or thunder.
+const stormy = h => h.kn >= 20 || h.gust >= 28 || (h.wave ?? 0) >= 2 || h.code >= 95;
+
+const fmt = o => new Intl.DateTimeFormat("en-GB", Object.assign({ timeZone: ZONE }, o));
+const F_HM = fmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const F_WD = fmt({ weekday: "short" });
+const F_D = fmt({ day: "numeric" });
+const F_DM = fmt({ day: "numeric", month: "short" });
+const F_WDM = fmt({ weekday: "short", day: "numeric", month: "short" });
+const F_PARTS = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
+const at = s => new Date(s * 1000);
+const local = s => { const p = {}; for (const x of F_PARTS.formatToParts(at(s))) p[x.type] = x.value; return { key: p.year + "-" + p.month + "-" + p.day, hr: (+p.hour) % 24 }; };
+
+// Sky symbols (20 x 20).
+const G = {
+  low: "M5 17.4C3.3 17.4 2 16.1 2 14.4C2 12.9 3.1 11.6 4.6 11.4C5.3 9.6 7 8.4 9 8.4C11.4 8.4 13.3 10.1 13.7 12.4C14.9 12.7 15.8 13.7 15.8 14.9C15.8 16.3 14.7 17.4 13.3 17.4Z",
+  mid: "M5.6 15.6C3.7 15.6 2.2 14.1 2.2 12.2C2.2 10.5 3.5 9 5.2 8.8C6 6.4 7.9 4.6 10.2 4.6C12.9 4.6 15.1 6.8 15.5 9.6C16.9 9.9 17.8 11.2 17.8 12.6C17.8 14.3 16.6 15.6 15 15.6Z",
+  high: "M5.6 12.4C3.7 12.4 2.2 10.9 2.2 9C2.2 7.3 3.5 5.8 5.2 5.6C6 3.6 7.9 2.2 10.2 2.2C12.9 2.2 15.1 4.2 15.5 6.8C16.9 7.1 17.8 8.2 17.8 9.6C17.8 11.2 16.6 12.4 15 12.4Z",
+  sun: "M9.4 6.8C9.9 5.2 11.4 4.2 13 4.2C15.1 4.2 16.8 5.9 16.8 8C16.8 9.1 16.3 10.1 15.6 10.8C15.3 10.7 15.1 10.6 14.9 10.6C14 8.4 11.9 6.9 9.4 6.8Z",
+  rays: "M13 1L13 2.2M17.9 3.1L17.1 3.9M20 8L18.8 8M8.1 3.1L8.9 3.9",
+  moon: "M10.4 6.9C10.5 4.6 11.9 2.7 13.9 2C13.5 4.9 15.6 7.6 18.6 7.7C18.1 9.3 16.9 10.5 15.4 11C15.2 10.9 15.1 10.8 14.9 10.7C14.1 8.7 12.4 7.3 10.4 6.9Z",
+  rain: "M6.4 14.6L5.4 17.8M10.4 14.6L9.4 17.8M14.4 14.6L13.4 17.8",
+  drizzle: "M6 14.8L5.7 15.8M10 16.6L9.7 17.6M14 14.8L13.7 15.8",
+  snow: "M6 15.2L6 15.3M10 15.2L10 15.3M14 15.2L14 15.3M8 17.8L8 17.9M12 17.8L12 17.9",
+  fog: "M4 14.9L14 14.9M6 17.6L16 17.6",
+  storm: "M10.8 13.2L7.6 16.6L9.8 16.6L9 19.4L12.6 15.6L10.2 15.6Z",
+  sunRays: "M10 1.6V3.4M10 16.6V18.4M1.6 10H3.4M16.6 10H18.4M4.1 4.1L5.3 5.3M14.7 14.7L15.9 15.9M4.1 15.9L5.3 14.7M14.7 5.3L15.9 4.1",
+  crescent: "M12.6 2.4A7.8 7.8 0 1 0 17.6 13.6A6.3 6.3 0 0 1 12.6 2.4Z"
+};
+function skySvg(kind, night, size) {
+  const f = (k, c) => '<path class="' + c + '" d="' + G[k] + '"/>';
+  const s = (k, c, w) => '<path class="' + c + '" stroke-width="' + w + '" d="' + G[k] + '"/>';
+  let b;
+  if (kind === "clear") b = night ? f("crescent", "a") : '<circle class="a" cx="10" cy="10" r="4.3"/>' + s("sunRays", "la", 1.7);
+  else if (kind === "partly") b = f("low", "s") + f(night ? "moon" : "sun", "a") + (night ? "" : s("rays", "la", 1.3));
+  else if (kind === "cloud") b = f("mid", "s");
+  else b = f("high", "s") + (kind === "storm" ? f("storm", "a") : s(kind, kind === "rain" || kind === "drizzle" ? "la" : "ls", kind === "snow" ? 1.9 : 1.6));
+  return '<svg class="skyi" width="' + size + '" height="' + size + '" viewBox="0 0 20 20" aria-hidden="true">' + b + "</svg>";
+}
+const I_SOUND = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12.5 5v14l-5-4.5H4z"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.6 6.4a8.2 8.2 0 0 1 0 11.2"/></svg>';
+const I_MUTE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12.5 5v14l-5-4.5H4z"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>';
+const I_BOLT = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 2 5 13.5h6L10 22l9-12.5h-6z"/></svg>';
+const I_BOLT_S = '<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 2 5 13.5h6L10 22l9-12.5h-6z"/></svg>';
+const I_WAVE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 9.5c2.4 0 2.4-2 4.8-2s2.4 2 4.7 2 2.4-2 4.8-2 2.4 2 4.7 2M2.5 15.5c2.4 0 2.4-2 4.8-2s2.4 2 4.7 2 2.4-2 4.8-2 2.4 2 4.7 2"/></svg>';
+
+let raw = null, w = null, sel = { day: 0, slot: null }, lastOk = 0, err = null, busy = false, turn = 0;
+let soundOn = true;
+try { soundOn = localStorage.getItem(SOUND) !== "off"; } catch (e) {}
+const dark = matchMedia("(prefers-color-scheme: dark)");
+const themeTag = document.querySelector('meta[name="theme-color"]');
+
+// The gear sound: 2 short ticks of filtered noise, like teeth of a ratchet.
+let ac = null, noise = null;
+function gear() {
+  try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {}
+  if (!soundOn) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") ac.resume();
+    if (!noise) {
+      const n = Math.floor(ac.sampleRate * 0.03);
+      noise = ac.createBuffer(1, n, ac.sampleRate);
+      const d = noise.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 4);
+    }
+    const t0 = ac.currentTime + 0.005;
+    [[0, 3600, 0.9], [0.045, 2300, 0.6]].forEach(([dt, hz, vol]) => {
+      const src = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = noise; bp.type = "bandpass"; bp.frequency.value = hz; bp.Q.value = 3; g.gain.value = vol;
+      src.connect(bp); bp.connect(g); g.connect(ac.destination); src.start(t0 + dt);
+    });
+  } catch (e) {}
+}
+
+// Data: hourly arrays, with the local date and hour of each hour.
+function build(f, waves) {
+  const h = f.hourly, d = { t: [], keys: [], hr: [], kn: [], gust: [], dir: [], code: [], isDay: [], temp: [], wave: [] };
+  const num = (a, i) => (Array.isArray(a) && typeof a[i] === "number" && isFinite(a[i])) ? a[i] : null;
+  h.time.forEach((t, i) => {
+    const l = local(t);
+    d.t.push(t); d.keys.push(l.key); d.hr.push(l.hr);
+    d.kn.push(Math.round(num(h.wind_speed_10m, i) ?? 0));
+    d.gust.push(Math.round(num(h.wind_gusts_10m, i) ?? 0));
+    d.dir.push(Math.round(num(h.wind_direction_10m, i) ?? 0));
+    d.code.push(num(h.weather_code, i) ?? 0);
+    d.isDay.push(num(h.is_day, i) ?? 1);
+    d.temp.push(num(h.temperature_2m, i));
+    const v = waves ? waves[t] : null;
+    d.wave.push(typeof v === "number" ? Math.round(v * 10) / 10 : null);
+  });
+  const c = f.current;
+  d.cur = c && typeof c.wind_speed_10m === "number" && typeof c.time === "number"
+    ? { t: c.time, kn: Math.round(c.wind_speed_10m), gust: Math.round(c.wind_gusts_10m ?? 0), dir: Math.round(c.wind_direction_10m ?? 0), code: c.weather_code ?? 0, isDay: c.is_day === 1,
+        temp: typeof c.temperature_2m === "number" && isFinite(c.temperature_2m) ? c.temperature_2m : null }
+    : null;
+  return d;
+}
+function save() { try { localStorage.setItem(STORE, JSON.stringify(raw)); } catch (e) {} }
+function restore() {
+  try {
+    const r = JSON.parse(localStorage.getItem(STORE));
+    if (r && r.f && r.f.hourly && Array.isArray(r.f.hourly.time) && r.f.hourly.time.length) { raw = r; w = build(r.f, r.waves); lastOk = r.at || 0; }
+  } catch (e) {}
+}
+async function load(force) {
+  if (busy) return;
+  busy = true;
+  $("refreshBtn").classList.add("spin");
+  try {
+    const r = await fetch(F_URL, { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const f = await r.json();
+    if (!f || !f.hourly || !Array.isArray(f.hourly.time) || !f.hourly.time.length) throw new Error("No forecast");
+    let waves = raw ? raw.waves : null, seaAt = raw ? raw.seaAt || 0 : 0;
+    if (force || !waves || Date.now() - seaAt > 15 * MIN) {
+      try {
+        const s = await fetch(S_URL, { cache: "no-store" });
+        if (s.ok) {
+          const m = await s.json(), t = m && m.hourly ? m.hourly.time : null, v = m && m.hourly ? m.hourly.wave_height : null;
+          if (Array.isArray(t) && Array.isArray(v)) { waves = {}; t.forEach((x, i) => { if (typeof v[i] === "number") waves[x] = v[i]; }); seaAt = Date.now(); }
+        }
+      } catch (e) {}
+    }
+    raw = { f, waves, at: Date.now(), seaAt };
+    w = build(f, waves); lastOk = raw.at; err = null; save();
+  } catch (e) { err = e; }
+  busy = false;
+  $("refreshBtn").classList.remove("spin");
+  render();
+}
+
+// The 7 days from today, each with the indexes of its hours.
+function days() {
+  const today = local(Date.now() / 1000).key, out = [];
+  for (let i = 0; i < w.t.length; i++) {
+    const k = w.keys[i];
+    if (k < today) continue;
+    let d = out[out.length - 1];
+    if (!d || d.key !== k) { d = { key: k, idx: [] }; out.push(d); }
+    d.idx.push(i);
+  }
+  return out.slice(0, 7);
+}
+// The hour that the rings point to. Slot 0..7 is 00:00, 03:00 … 21:00. No slot: now (today) or 12:00.
+function pick(D) {
+  const d = Math.min(sel.day, D.length - 1), day = D[d], now = Date.now() / 1000, atNow = d === 0 && sel.slot == null;
+  let i;
+  if (atNow) { i = day.idx[0]; for (const j of day.idx) if (w.t[j] <= now) i = j; }
+  else { const target = (sel.slot ?? 4) * 3; i = day.idx.find(j => w.hr[j] >= target) ?? day.idx[day.idx.length - 1]; }
+  const h = { i, d, atNow, slot: Math.floor(w.hr[i] / 3), t: w.t[i], kn: w.kn[i], gust: w.gust[i], dir: w.dir[i], code: w.code[i], isDay: w.isDay[i] === 1, temp: w.temp ? w.temp[i] : null, wave: w.wave[i] };
+  // "Now" takes the latest 15-minute values while they are under 1 hour old.
+  if (atNow && w.cur && now - w.cur.t < 3600) Object.assign(h, { kn: w.cur.kn, gust: w.cur.gust, dir: w.cur.dir, code: w.cur.code, isDay: w.cur.isDay, temp: w.cur.temp ?? h.temp });
+  return h;
+}
+const dayLabel = (D, i) => i === 0 ? "Today" : i === 1 ? "Tomorrow" : F_WD.format(at(w.t[D[i].idx[0]]));
+const hh = s => String(s * 3).padStart(2, "0") + ":00";
+
+// Controls.
+const outerG = [], innerG = [], barEls = [], weekEls = [];
+function setDay(i) { sel.day = i; gear(); render(); }
+function setSlot(s) { sel.slot = s; gear(); render(); }
+function nextDay() { if (!w) return; const D = days(); if (!D.length) return; sel.day = (Math.min(sel.day, D.length - 1) + 1) % D.length; gear(); render(); }
+function nextSlot() { if (!w) return; const D = days(); if (!D.length) return; sel.slot = (pick(D).slot + 1) % 8; gear(); render(); }
+function toNow() { if (sel.day === 0 && sel.slot == null) return; sel = { day: 0, slot: null }; gear(); render(); }
+const keyed = (el, go) => { el.addEventListener("click", go); el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }); };
+
+function makeDial() {
+  const ring = (box, list, n, r, size, go) => {
+    for (let i = 0; i < n; i++) {
+      const a = i * 2 * Math.PI / n, x = (50 + r * Math.sin(a)).toFixed(2), y = (50 - r * Math.cos(a)).toFixed(2);
+      const g = document.createElementNS(NS, "g"), hit = document.createElementNS(NS, "circle"), dot = document.createElementNS(NS, "circle");
+      g.setAttribute("class", "d"); g.setAttribute("role", "button"); g.setAttribute("tabindex", "0");
+      hit.setAttribute("class", "hit"); hit.setAttribute("cx", x); hit.setAttribute("cy", y); hit.setAttribute("r", "7");
+      dot.setAttribute("class", "dot"); dot.setAttribute("cx", x); dot.setAttribute("cy", y); dot.setAttribute("r", size);
+      g.append(hit, dot); box.append(g); list.push(g);
+      keyed(g, () => { if (!g.classList.contains("off")) go(i); });
+    }
+  };
+  ring($("outer"), outerG, 7, 44, "3.6", setDay);
+  ring($("inner"), innerG, 8, 31, "3", setSlot);
+  keyed($("core"), toNow);
+}
+function makeBars() {
+  for (let s = 0; s < 8; s++) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.innerHTML = '<span class="v"></span><span class="col"><i class="gb"></i><i class="wb"></i></span><span class="h">' + hh(s).slice(0, 2) + "</span>";
+    b.addEventListener("click", () => setSlot(s));
+    $("bars").append(b); barEls.push(b);
+  }
+}
+function makeWeek() {
+  for (let i = 0; i < 7; i++) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.innerHTML = '<span class="wd"></span><span class="dn"></span><span class="ic"></span><span class="mx"></span>';
+    b.addEventListener("click", () => setDay(i));
+    $("week").append(b); weekEls.push(b);
+  }
+}
+
+// Drawing.
+function renderDial(D, h) {
+  outerG.forEach((g, i) => {
+    const has = i < D.length, on = !!h && i === h.d;
+    g.classList.toggle("off", !has); g.classList.toggle("on", on);
+    g.setAttribute("aria-label", has ? dayLabel(D, i) + ", " + F_DM.format(at(w.t[D[i].idx[0]])) : "No data");
+    g.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  innerG.forEach((g, s) => {
+    const on = !!h && s === h.slot;
+    g.classList.toggle("off", !h); g.classList.toggle("on", on);
+    g.setAttribute("aria-label", hh(s));
+    g.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const arrow = $("arrow");
+  if (h) {
+    // The wind comes FROM h.dir: the arrow points where it goes. Turn the short way.
+    const target = (h.dir + 180) % 360;
+    turn += ((((target - turn) % 360) + 540) % 360) - 180;
+    arrow.style.transform = "rotate(" + turn + "deg)";
+    arrow.style.opacity = "1";
+  } else arrow.style.opacity = "0";
+  $("dial").setAttribute("aria-label", h ? "Wind from " + point(h.dir) + ", " + h.kn + " knots" : "Wind dial");
+}
+function renderRead(D, h, storm) {
+  $("dayBtn").disabled = $("hourBtn").disabled = !h;
+  if (!h) {
+    $("when").textContent = w ? "Wind data is out of date" : err ? "Can't load wind data" : "Loading wind data…";
+    ["kn", "gust", "wave", "temp", "sky"].forEach(id => { $(id).textContent = "–"; });
+    $("from").textContent = "from –"; $("mood").hidden = true; $("date").textContent = "";
+    $("nowBtn").style.visibility = "hidden";
+    return;
+  }
+  const t = h.atNow ? Date.now() / 1000 : h.t;
+  $("when").textContent = (h.atNow ? "Now · " : "Forecast · ") + F_WDM.format(at(t)) + ", " + F_HM.format(at(t));
+  const m = $("mood");
+  m.hidden = false; m.innerHTML = storm ? I_BOLT : I_WAVE; m.append(storm ? "Stormy" : "Calm");
+  $("kn").textContent = h.kn;
+  $("from").textContent = "from " + point(h.dir);
+  $("gust").textContent = h.gust + " kn";
+  $("wave").textContent = h.wave == null ? "–" : h.wave.toFixed(1) + " m";
+  $("temp").textContent = h.temp == null ? "–" : Math.round(h.temp) + "°C";
+  const sky = $("sky");
+  const skyWord = document.createElement("span");
+  skyWord.textContent = word(h.code, h.isDay);
+  sky.innerHTML = skySvg(kindOf(h.code), !h.isDay, 20); sky.append(skyWord);
+  const dl = dayLabel(D, h.d), dm = F_DM.format(at(w.t[D[h.d].idx[0]])), hm = h.atNow ? "Now" : F_HM.format(at(h.t));
+  $("dayName").textContent = dl; $("date").textContent = dm; $("hourName").textContent = hm;
+  $("dayBtn").setAttribute("aria-label", "Next day. Showing " + dl + ", " + dm);
+  $("hourBtn").setAttribute("aria-label", "Next 3 hours. Showing " + (h.atNow ? "now" : hm));
+  $("nowBtn").style.visibility = h.atNow ? "hidden" : "visible";
+}
+function renderBars(D, h) {
+  const day = h ? D[h.d] : null;
+  const pts = barEls.map((_, s) => {
+    if (!day) return null;
+    const i = day.idx.find(j => w.hr[j] === s * 3);
+    return i == null ? null : { kn: w.kn[i], gust: w.gust[i] };
+  });
+  const top = Math.max(15, ...pts.map(p => p ? Math.max(p.kn, p.gust) : 0)) * 1.1;
+  pts.forEach((p, s) => {
+    const b = barEls[s], on = !!h && !!p && s === h.slot;
+    b.disabled = !p; b.classList.toggle("on", on);
+    b.querySelector(".v").textContent = p ? p.kn : "";
+    b.querySelector(".gb").style.height = p ? (p.gust / top * 100).toFixed(1) + "%" : "0";
+    b.querySelector(".wb").style.height = p ? (p.kn / top * 100).toFixed(1) + "%" : "0";
+    b.setAttribute("aria-label", hh(s) + (p ? ", wind " + p.kn + " knots, gusts " + p.gust + " knots" : ", no data"));
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  $("chartTitle").textContent = h ? "Wind by 3 hours · " + dayLabel(D, h.d) : "Wind by 3 hours";
+}
+function renderWeek(D, h) {
+  weekEls.forEach((b, i) => {
+    const day = D[i], on = !!h && i === h.d;
+    b.disabled = !day; b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    const [wd, dn, ic, mx] = b.children;
+    if (!day) { wd.textContent = dn.textContent = mx.textContent = ""; ic.textContent = ""; b.classList.remove("st"); b.setAttribute("aria-label", "No data"); return; }
+    let top = 0, st = false;
+    for (const j of day.idx) {
+      top = Math.max(top, w.kn[j]);
+      if (stormy({ kn: w.kn[j], gust: w.gust[j], wave: w.wave[j], code: w.code[j] })) st = true;
+    }
+    const noon = day.idx.find(j => w.hr[j] >= 12) ?? day.idx[0], t0 = at(w.t[day.idx[0]]);
+    wd.textContent = F_WD.format(t0);
+    dn.textContent = F_D.format(t0);
+    ic.innerHTML = skySvg(kindOf(w.code[noon]), false, 22);
+    mx.textContent = top;
+    if (st) mx.insertAdjacentHTML("beforeend", I_BOLT_S);
+    b.classList.toggle("st", st);
+    b.setAttribute("aria-label", dayLabel(D, i) + ", " + F_DM.format(t0) + ", top wind " + top + " knots, " + word(w.code[noon], true) + (st ? ", stormy" : ""));
+  });
+}
+function renderStatus(D) {
+  const live = !!w && D.length > 0 && !err && Date.now() - lastOk < 3 * MIN;
+  $("status").classList.toggle("off", !live);
+  const when = w ? F_HM.format(new Date(lastOk)) + (Date.now() - lastOk > 12 * 3600000 ? ", " + F_DM.format(new Date(lastOk)) : "") : "";
+  $("statusText").textContent = !w ? (err ? "No connection" : "Loading…") : (live ? "Live · " : "Offline · ") + when;
+  $("status").setAttribute("aria-label", !w ? (err ? "Can't load wind data. Check your connection." : "Loading wind data") : (live ? "Live, updated " : "Offline, last update ") + when);
+}
+
+// Online counter. Each open app keeps one short note, "here at <time>", on a free public MQTT server.
+// The note holds only a random code. A closed or hidden app removes its note.
+const PRESENCE_URL = "wss://broker.hivemq.com:8884/mqtt";
+const PRESENCE_BASE = "marina-herzelia-wind/online-v1/";
+const HERE_MS = 150000, BEAT_MS = 50000, ID_RE = /^[0-9a-f]{16}$/;
+const peers = new Map();
+let pc = null, beat = null, mqttLoad = null, myId = null;
+const randomId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join("");
+function deviceId() {
+  try {
+    let v = localStorage.getItem("marina-wind-id");
+    if (!ID_RE.test(v || "")) { v = randomId(); localStorage.setItem("marina-wind-id", v); }
+    return v;
+  } catch (e) { return randomId(); }
+}
+function loadMqtt() {
+  if (window.mqtt) return Promise.resolve(window.mqtt);
+  if (!mqttLoad) mqttLoad = new Promise((ok, no) => {
+    const s = document.createElement("script");
+    s.src = "mqtt.min.js";
+    s.onload = () => window.mqtt ? ok(window.mqtt) : no(new Error("mqtt missing"));
+    s.onerror = () => { mqttLoad = null; s.remove(); no(new Error("mqtt load failed")); };
+    document.head.append(s);
+  });
+  return mqttLoad;
+}
+async function goOnline() {
+  if (pc || document.visibilityState !== "visible") return;
+  let lib;
+  try { lib = await loadMqtt(); } catch (e) { return; }
+  if (pc || document.visibilityState !== "visible") return;
+  myId = myId || deviceId();
+  const me = PRESENCE_BASE + myId;
+  const c = lib.connect(PRESENCE_URL, { protocolVersion: 4, clean: true, keepalive: 30, reconnectPeriod: 8000, connectTimeout: 15000, will: { topic: me, payload: "", retain: true, qos: 1 } });
+  pc = c;
+  const announce = () => { if (c.connected) c.publish(me, JSON.stringify({ t: Date.now() }), { qos: 1, retain: true }); };
+  c.on("connect", () => {
+    peers.clear();
+    c.subscribe(PRESENCE_BASE + "+", { qos: 0 });
+    announce();
+    clearInterval(beat); beat = setInterval(announce, BEAT_MS);
+    renderOnline();
+  });
+  c.on("message", (topic, payload) => {
+    const id = topic.slice(PRESENCE_BASE.length);
+    if (!ID_RE.test(id)) return;
+    const text = payload.toString();
+    let t = 0;
+    if (text) { try { t = Number(JSON.parse(text).t) || 0; } catch (e) {} }
+    if (!t) peers.delete(id);
+    else if (Date.now() - t > 10 * MIN) { peers.delete(id); if (id !== myId) c.publish(topic, "", { qos: 0, retain: true }); }
+    else peers.set(id, t);
+    renderOnline();
+  });
+  ["close", "offline", "error"].forEach(ev => c.on(ev, () => renderOnline()));
+}
+function goOffline() {
+  clearInterval(beat); beat = null;
+  const c = pc;
+  pc = null; peers.clear();
+  if (c) {
+    try { if (c.connected) c.publish(PRESENCE_BASE + myId, "", { qos: 0, retain: true }); } catch (e) {}
+    try { c.end(false); } catch (e) {}
+  }
+  renderOnline();
+}
+function renderOnline() {
+  const on = !!pc && pc.connected, now = Date.now();
+  let n = 0;
+  for (const t of peers.values()) if (now - t < HERE_MS) n++;
+  if (on && !peers.has(myId)) n++;
+  $("onlineN").textContent = on ? String(n) : "–";
+  $("online").setAttribute("aria-label", on ? n + (n === 1 ? " person" : " people") + " online now" : "Online count not available");
+}
+function renderSound() {
+  const b = $("soundBtn");
+  b.innerHTML = soundOn ? I_SOUND : I_MUTE;
+  b.setAttribute("aria-pressed", soundOn ? "true" : "false");
+  b.setAttribute("aria-label", soundOn ? "Gear sound on" : "Gear sound off");
+}
+function render() {
+  const D = w ? days() : [];
+  if (sel.day >= D.length) sel.day = 0;
+  const h = D.length ? pick(D) : null, storm = !!h && stormy(h);
+  document.documentElement.dataset.mood = storm ? "storm" : "calm";
+  themeTag.setAttribute("content", storm ? (dark.matches ? "#4f2020" : "#fde6e6") : (dark.matches ? "#123553" : "#dff1fd"));
+  renderDial(D, h); renderRead(D, h, storm); renderBars(D, h); renderWeek(D, h); renderStatus(D);
+}
+
+// Install as an app.
+let deferred = null;
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; if (!standalone()) $("install").hidden = false; });
+addEventListener("appinstalled", () => { $("install").hidden = true; });
+$("installBtn").addEventListener("click", async () => {
+  if (!deferred) return;
+  deferred.prompt();
+  try { await deferred.userChoice; } catch (e) {}
+  deferred = null; $("install").hidden = true;
+});
+if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone()) {
+  $("installText").textContent = "On iPhone: tap Share, then Add to Home Screen.";
+  $("installBtn").hidden = true; $("install").hidden = false;
+}
+// The live camera of BeachCam Israel at Herzliya South Beach, in their own player (ipcamlive), with BeachCam's settings.
+// (Their Marina North camera does not work, so the app does not show it.)
+// The view opens at #cam (the Live cam button, and the camera button of the Android widget).
+// The video loads only while the view is open and the app is in sight.
+const CAM = "https://g1.ipcamlive.com/player/player.php?alias=6994cb060b270&autoplay=1&disablezoombutton=1&skin=white" +
+  "&hidelink=true&disablereportbutton=true&disableautofullscreen=1&disableframecapture=1&disableuserpause=1";
+let camPushed = false;
+const camOpen = () => location.hash === "#cam";
+// The frame is new each time: a frame that changes its address adds a step to the Back button.
+function camPlay() {
+  const want = camOpen() && document.visibilityState === "visible" ? CAM : null;
+  const old = $("camBox").querySelector("iframe");
+  if ((old ? old.getAttribute("src") : null) === want) return;
+  if (old) old.remove();
+  if (!want) return;
+  const f = document.createElement("iframe");
+  f.title = "Live video, Herzliya South Beach";
+  f.allow = "autoplay; fullscreen";
+  f.src = want;
+  $("camBox").appendChild(f);
+}
+function camRoute() {
+  const open = camOpen();
+  if (!open) camPushed = false;
+  $("camView").hidden = !open;
+  document.documentElement.classList.toggle("camopen", open);
+  camPlay();
+  if (open) $("camClose").focus();
+}
+function camClose() {
+  $("camBtn").focus();
+  if (camPushed) { history.back(); return; }
+  history.replaceState(null, "", location.pathname + location.search);
+  camRoute();
+}
+$("camBtn").addEventListener("click", () => { if (!camOpen()) camPushed = true; });
+$("camClose").addEventListener("click", camClose);
+addEventListener("hashchange", camRoute);
+addEventListener("keydown", e => { if (e.key === "Escape" && camOpen()) camClose(); });
+document.addEventListener("visibilitychange", camPlay);
+camRoute();
+
+// The Android app with the Home screen widget. In the app: "Add widget". In an Android browser: a link to get the app.
+const IN_APP = / MarinaWindApp\//.test(navigator.userAgent), bridge = window.MarinaWindApp;
+function renderWidgetBar() {
+  let show = false;
+  if (IN_APP) { try { show = !!(bridge && bridge.canPinWidget()); } catch (e) {} }
+  else show = /Android/i.test(navigator.userAgent);
+  $("widgetText").textContent = IN_APP ? "Put the wind widget on your Home screen." : "Android: get the app with the wind widget.";
+  $("widgetBtn").hidden = !IN_APP;
+  $("widgetLink").hidden = IN_APP;
+  $("widgetBar").hidden = !show;
+}
+$("widgetBtn").addEventListener("click", () => {
+  try { bridge.pinWidget(); } catch (e) {}
+  // Android asks first. The bar goes away when the widget is on the Home screen.
+  let n = 0;
+  const t = setInterval(() => { renderWidgetBar(); if ($("widgetBar").hidden || ++n >= 30) clearInterval(t); }, 2000);
+});
+addEventListener("appresume", renderWidgetBar);
+if (IN_APP) $("installHint").hidden = true;
+renderWidgetBar();
+if (!IN_APP && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+// Start: show the saved data at once, then load new data. Load again each minute while the app is open.
+makeDial(); makeBars(); makeWeek(); renderSound();
+$("dayBtn").addEventListener("click", nextDay);
+$("hourBtn").addEventListener("click", nextSlot);
+$("nowBtn").addEventListener("click", toNow);
+$("refreshBtn").addEventListener("click", () => { gear(); load(true); });
+$("soundBtn").addEventListener("click", () => {
+  soundOn = !soundOn;
+  try { localStorage.setItem(SOUND, soundOn ? "on" : "off"); } catch (e) {}
+  renderSound(); gear();
+});
+if (dark.addEventListener) dark.addEventListener("change", render);
+restore(); render(); load(true); goOnline();
+setInterval(() => { if (document.visibilityState === "visible") load(false); else render(); }, MIN);
+setInterval(renderOnline, 15000);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") { goOnline(); renderWidgetBar(); if (Date.now() - lastOk > MIN) load(false); else render(); }
+  else goOffline();
+});
+addEventListener("pageshow", () => { render(); goOnline(); });
+addEventListener("pagehide", goOffline);
+}
+</script>
+</body>
+</html>
