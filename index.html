@@ -80,6 +80,11 @@ h1{margin:0;font-size:clamp(22px,6.2vw,46px);line-height:1.05;font-weight:800;le
 .key{display:flex;gap:12px;font-size:13px;font-weight:500;color:var(--soft)}
 .key i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--accent);margin-right:6px}
 .key i.g{background:var(--ghost)}
+.live{padding:14px 14px 12px}
+.live h2{padding:0 6px}
+.livebox{border-radius:16px;overflow:hidden;background:#fff}
+.livebox iframe{display:block;width:100%;height:250px;border:0}
+.live .src{margin:8px 6px 0;font-size:13px;color:var(--soft)}
 .hero{display:grid;gap:10px 28px;align-items:center}
 @media (min-width:720px){.hero{grid-template-columns:minmax(0,340px) minmax(0,1fr);padding:28px}}
 .dialbox{display:grid;justify-items:center;gap:4px}
@@ -206,6 +211,12 @@ h1{margin:0;font-size:clamp(22px,6.2vw,46px);line-height:1.05;font-weight:800;le
 </div>
 </section>
 
+<section class="card live" aria-label="Live wind at the marina">
+<h2><span>Live wind at the marina</span><span class="key">Holfuy station</span></h2>
+<div class="livebox" id="liveBox"></div>
+<p class="src">Measured now by the Holfuy station at Marina Herzeliya. <a href="https://holfuy.com/en/weather/1067" target="_blank" rel="noopener">Open on Holfuy</a></p>
+</section>
+
 <section class="card" aria-label="Wind by 3 hours">
 <h2><span id="chartTitle">Wind by 3 hours</span><span class="key"><span><i></i>Wind</span><span><i class="g"></i>Gusts</span></span></h2>
 <div class="bars" id="bars"></div>
@@ -218,7 +229,7 @@ h1{margin:0;font-size:clamp(22px,6.2vw,46px);line-height:1.05;font-weight:800;le
 
 <footer class="foot">
 <p>Herzliya Marina, Israel. Times are Israel time. Wind in knots, waves in meters.</p>
-<p>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Live camera by <a href="https://beachcam.co.il/en/dromi2.html" target="_blank" rel="noopener">BeachCam Israel, South Beach</a>.</p>
+<p>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Live camera by <a href="https://beachcam.co.il/en/dromi2.html" target="_blank" rel="noopener">BeachCam Israel, South Beach</a>. Live wind by <a href="https://holfuy.com/en/weather/1067" target="_blank" rel="noopener">Holfuy</a>.</p>
 <p>The online count uses the free HiveMQ public MQTT server. Each open app sends only a random code, no names.</p>
 <p id="installHint">To install: open the browser menu ⋮ and tap Install app or Add to Home screen.</p>
 </footer>
@@ -745,6 +756,25 @@ document.addEventListener("visibilitychange", () => {
 addEventListener("pageshow", () => { render(); goOnline(); });
 addEventListener("pagehide", goOffline);
 }
+
+// Live wind from the Holfuy station at the marina. Holfuy shares it as a free widget.
+// Reload it every 2 minutes, and when the app comes back to the screen.
+const LIVE_URL = "https://widget.holfuy.com/?station=1067&su=knots&t=C&lang=en&mode=detailed";
+function loadLive() {
+  const box = document.getElementById("liveBox");
+  if (!box) return;
+  const f = document.createElement("iframe");
+  f.src = LIVE_URL + "&_=" + Date.now();
+  f.title = "Live wind at Marina Herzeliya, by Holfuy";
+  f.loading = "lazy";
+  f.referrerPolicy = "no-referrer-when-downgrade";
+  box.replaceChildren(f);
+}
+loadLive();
+setInterval(() => { if (!document.hidden) loadLive(); }, 120000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadLive(); });
+const rb = document.getElementById("refreshBtn");
+if (rb) rb.addEventListener("click", loadLive);
 </script>
 </body>
 </html>
